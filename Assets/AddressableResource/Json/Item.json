@@ -1,0 +1,282 @@
+﻿[
+  {
+    "ID": "Item_HealthPotion",
+    "Name": "Health Potion",
+    "Description": "Restores 30% of your Max HP.\nCooldown: 7 sec.",
+    "IconAddress": "Equipment[Consumable_HealthPotion]",
+    "UseSFXName": "Drink_Potion_Sound",
+    "MaxStack": 99,
+    "UsageType": "Consumable",
+    "Price": 100,
+    "DropPrefabAddress": "Item_HealthPotion"
+  },
+  {
+    "ID": "Item_ManaPotion",
+    "Name": "Mana Potion",
+    "Description": "Restores 20% of your Max MP.\nCooldown: 10 sec.",
+    "IconAddress": "Equipment[Consumable_ManaPotion]",
+    "UseSFXName": "Drink_Potion_Sound",
+    "MaxStack": 99,
+    "UsageType": "Consumable",
+    "Price": 120,
+    "DropPrefabAddress": "Item_ManaPotion"
+  },
+  {
+    "ID": "Item_IronSword",
+    "Name": "Iron Sword",
+    "Description": "A basic sword forged from sturdy iron.\nRequired Level: 1.",
+    "IconAddress": "Equipment[Equipment_IronSword]",
+    "UseSFXName": "Equipped_Sword_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 900,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_LeatherHelmet",
+    "Name": "Leather Helmet",
+    "Description": "A lightweight leather helmet that offers basic protection.\nRequired Level: 1.",
+    "IconAddress": "Equipment[Equipment_LeatherHelmet]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 400,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_LeatherChestPlate",
+    "Name": "Leather ChestPlate",
+    "Description": "A leather chest plate that provides reliable protection.\nRequired Level: 1.",
+    "IconAddress": "Equipment[Equipment_LeatherChestPlate]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 700,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_LeatherPants",
+    "Name": "Leather Pants",
+    "Description": "Leather pants that offer basic defense.\nRequired Level: 1.",
+    "IconAddress": "Equipment[Equipment_LeatherPants]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 700,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_LeatherBoots",
+    "Name": "Leather Boots",
+    "Description": "Comfortable leather boots for novice adventurers.\nRequired Level: 1.",
+    "IconAddress": "Equipment[Equipment_LeatherBoots]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 400,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_LeatherGloves",
+    "Name": "Leather Gloves",
+    "Description": "Leather gloves that improve grip and protection.\nRequired Level: 1.",
+    "IconAddress": "Equipment[Equipment_LeatherGloves]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 600,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_SteelSword",
+    "Name": "Steel Sword",
+    "Description": "A sturdy steel sword with greater power than iron.\nRequired Level: 10.",
+    "IconAddress": "Equipment[Equipment_SteelSword]",
+    "UseSFXName": "Equipped_Sword_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 1800,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_SteelHelmet",
+    "Name": "Steel Helmet",
+    "Description": "A durable steel helmet that offers improved protection.\nRequired Level: 10.",
+    "IconAddress": "Equipment[Equipment_SteelHelmet]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 800,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_SteelChestPlate",
+    "Name": "Steel ChestPlate",
+    "Description": "A reinforced steel chest plate built for experienced adventurers.\nRequired Level: 10.",
+    "IconAddress": "Equipment[Equipment_SteelChestPlate]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 1400,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_SteelPants",
+    "Name": "Steel Pants",
+    "Description": "Steel leggings that provide excellent defense.\nRequired Level: 10.",
+    "IconAddress": "Equipment[Equipment_SteelPants]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 1400,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_SteelBoots",
+    "Name": "Steel Boots",
+    "Description": "Heavy steel boots that protect your feet in battle.\nRequired Level: 10.",
+    "IconAddress": "Equipment[Equipment_SteelBoots]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 800,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_SteelGloves",
+    "Name": "Steel Gloves",
+    "Description": "Steel gloves that provide superior protection.\nRequired Level: 10.",
+    "IconAddress": "Equipment[Equipment_SteelGloves]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 1200,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_MithrilSword",
+    "Name": "Mithril Sword",
+    "Description": "A legendary sword forged from pure mithril.\nRequired Level: 50.",
+    "IconAddress": "Equipment[Equipment_MithrilSword]",
+    "UseSFXName": "Equipped_Sword_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 3600,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_MithrilHelmet",
+    "Name": "Mithril Helmet",
+    "Description": "A mithril helmet crafted for elite warriors.\nRequired Level: 50.",
+    "IconAddress": "Equipment[Equipment_MithrilHelmet]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 1600,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_MithrilChestPlate",
+    "Name": "Mithril ChestPlate",
+    "Description": "A masterfully crafted mithril chest plate.\nRequired Level: 50.",
+    "IconAddress": "Equipment[Equipment_MithrilChestPlate]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 2800,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_MithrilPants",
+    "Name": "Mithril Pants",
+    "Description": "Mithril leggings that offer exceptional protection.\nRequired Level: 50.",
+    "IconAddress": "Equipment[Equipment_MithrilPants]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 2800,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_MithrilBoots",
+    "Name": "Mithril Boots",
+    "Description": "Mithril boots favored by legendary adventurers.\nRequired Level: 50.",
+    "IconAddress": "Equipment[Equipment_MithrilBoots]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 1600,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_MithrilGloves",
+    "Name": "Mithril Gloves",
+    "Description": "Finely crafted mithril gloves with unmatched durability.\nRequired Level: 50.",
+    "IconAddress": "Equipment[Equipment_MithrilGloves]",
+    "UseSFXName": "Equipped_Armor_Sound",
+    "MaxStack": 1,
+    "UsageType": "Equipment",
+    "Price": 2400,
+    "DropPrefabAddress": ""
+  },
+  {
+    "ID": "Item_EnhancementScroll",
+    "Name": "Enhancement Scroll",
+    "Description": "A magical scroll used to enhance equipment.",
+    "IconAddress": "Material[Material_EnhancementScroll]",
+    "MaxStack": 99,
+    "UsageType": "Material",
+    "Price": 100,
+    "DropPrefabAddress": "Item_EnhancementScroll"
+  },
+  {
+    "ID": "Item_LeatherPiece",
+    "Name": "Leather Piece",
+    "Description": "A piece of leather commonly used for crafting and enhancement.",
+    "IconAddress": "Material[Material_LeatherPiece]",
+    "MaxStack": 99,
+    "UsageType": "Material",
+    "Price": 100,
+    "DropPrefabAddress": "Item_LeatherPiece"
+  },
+  {
+    "ID": "Item_IronIngot",
+    "Name": "Iron Ingot",
+    "Description": "A refined iron ingot used to forge sturdy equipment.",
+    "IconAddress": "Material[Material_IronIngot]",
+    "MaxStack": 99,
+    "UsageType": "Material",
+    "Price": 100,
+    "DropPrefabAddress": "Item_IronIngot"
+  },
+  {
+    "ID": "Item_MithrilIngot",
+    "Name": "Mithril Ingot",
+    "Description": "A rare mithril ingot used to craft powerful equipment.",
+    "IconAddress": "Material[Material_MithrilIngot]",
+    "MaxStack": 99,
+    "UsageType": "Material",
+    "Price": 100,
+    "DropPrefabAddress": "Item_MithrilIngot"
+  },
+  {
+    "ID": "Item_MysteriousPowder",
+    "Name": "Mysterious Powder",
+    "Description": "A mysterious powder infused with magical energy.",
+    "IconAddress": "Material[Material_MysteriousPowder]",
+    "MaxStack": 99,
+    "UsageType": "Material",
+    "Price": 100,
+    "DropPrefabAddress": "Item_MysteriousPowder"
+  },
+  {
+    "ID": "Item_OilofBlessing",
+    "Name": "Oil of Blessing",
+    "Description": "A sacred oil said to increase the chance of successful enhancement.",
+    "IconAddress": "Material[Material_OilofBlessing]",
+    "MaxStack": 99,
+    "UsageType": "Material",
+    "Price": 200,
+    "DropPrefabAddress": "Item_OilofBlessing"
+  }
+]
