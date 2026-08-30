@@ -1,11 +1,26 @@
 ﻿using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
+
+public enum TransactionResult
+{
+    Success,
+    NotEnoughGold,
+    InventoryFull,
+    ItemNotFound,
+    NotEnoughItems,
+    SlotNotFound,
+    LevelNotEnough,
+}
 
 public class SaveManager : BaseMonoManager<SaveManager>
 {
     private const int SlotCount = 3;
     private const string SaveFileName = "CharacterSaveData.json";
+    public const float SellPriceRatio = 0.8f;
+    private const int SkillPointsPerLevel = 1;
+    public const int MaxInventorySlots = 63;
 
     public SaveData CurrentSaveData { get; private set; }
 
@@ -85,6 +100,24 @@ public class SaveManager : BaseMonoManager<SaveManager>
         slot.Mp = jobMaster.Mp;
         slot.Atk = jobMaster.Atk;
         slot.Def = jobMaster.Def;
+        slot.Gold = 0;
+        slot.CurrentHp = jobMaster.Hp; // 현재 체력도 생성되었을 때는 최대 체력으로
+        slot.CurrentMp = jobMaster.Mp; // 현재 마나도 생성되었을 때는 최대 마나로
+
+        slot.Inventory = new InventorySaveData
+        {
+            Slots = new List<InventorySlotSaveData>()
+        };
+
+        EnsureInventorySize(slot);
+
+        slot.Equipped = new EquippedItemsSaveData();
+
+        slot.Skills = new SkillSaveData
+        {
+            Skills = new List<SkillProgressData>(),
+            AvailablePoints = 0
+        };
 
         SaveToFile(CurrentSaveData);
 
@@ -109,13 +142,17 @@ public class SaveManager : BaseMonoManager<SaveManager>
         slot.Mp = 0;
         slot.Atk = 0;
         slot.Def = 0;
+        slot.Gold = 0;
+        slot.Inventory = null;
+        slot.Skills = null;
+        slot.Equipped = null;
 
         SaveToFile(CurrentSaveData);
         
         return true;
     }
 
-    public void UpdataCharacter(CharacterSaveData updateSlot)
+    public void UpdateCharacter(CharacterSaveData updateSlot)
     {
         int index = FindSlotIndex(updateSlot.SlotId);
 
@@ -157,6 +194,31 @@ public class SaveManager : BaseMonoManager<SaveManager>
         return -1;
     }
 
+    private InventorySlotSaveData FindAvailableInventorySlot(CharacterSaveData slot, string itemId, int maxStack)
+    {
+        foreach (InventorySlotSaveData invSlot in slot.Inventory.Slots)
+        {
+            if (IsEmptySlot(invSlot) == false && invSlot.ItemId == itemId && invSlot.Count < maxStack)
+            {
+                return invSlot;
+            }
+        }
+        return null;
+    }
+
+    private int FindEmptySlotIndex(List<InventorySlotSaveData> slots)
+    {
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (IsEmptySlot(slots[i]))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
 
     // 데이터 관리
     private string GetPath()
@@ -180,7 +242,486 @@ public class SaveManager : BaseMonoManager<SaveManager>
     {
         string json = File.ReadAllText(GetPath());
         SaveData data = JsonUtility.FromJson<SaveData>(json);
+
+        foreach (CharacterSaveData slot in data.Slots)
+        {
+            if (slot.IsEmpty == false)
+            {
+                EnsureInventorySize(slot);
+            }
+        }
+
         Debug.Log($"[SaveManager] 세이브 로드 완료: {GetPath()}");
         return data;
+    }
+
+    // 기능 메서드
+    public bool ChangeGold(string slotId, int amount)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null)
+        {
+            Debug.LogError($"[SaveManager] {slotId}를 찾을 수 없습니다.");
+            return false;
+        }
+
+        if (slot.Gold + amount < 0)
+        {
+            Debug.LogError($"[SaveManager] 골드가 부족합니다. 현재: {slot.Gold}, 요청: {amount}");
+            return false;
+        }
+
+        slot.Gold += amount;
+        SaveToFile(CurrentSaveData);
+
+        return true;
+    }
+
+    public void AddExp(string slotId, int newExp, int levelBefore, int levelAfter)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null)
+        {
+            Debug.LogError($"[SaveManager] {slotId}를 찾을 수 없습니다.");
+            return;
+        }
+
+        slot.Exp = newExp;
+
+        if (levelAfter > levelBefore)
+        {
+            int levelsGained = levelAfter - levelBefore;
+            
+            PlayerTableData playerStats = GameDataManager.Instance.GetData<PlayerTableData>(slot.Job);
+
+            if (playerStats != null)
+            {
+                int gainedHp = playerStats.HpPerLevel * levelsGained;
+                int gainedMp = playerStats.MpPerLevel * levelsGained;
+                int gainedAtk = playerStats.AtkPerLevel * levelsGained;
+                int gainedDef = playerStats.DefPerLevel * levelsGained;
+                // 최대 스탯 영구 증가 (일단은 기초로 잡아놓았습니다 Player.json에서 값 수정하면 됩니다
+                slot.Hp += gainedHp;
+                slot.Mp += gainedMp;
+                slot.Atk += gainedAtk;
+                slot.Def += gainedDef;
+                // 레벨 업을 할 시 현재 체력과 마나는 풀로 차는 것이 아닌 증가한 값 만큼 회복이 됩니다(추가 됩니다)
+                slot.CurrentHp += gainedHp;
+                slot.CurrentMp += gainedMp;
+
+                Debug.Log($"[SaveManager] 레벨업! 최대 체력: {slot.Hp} / 최대 마나: {slot.Mp} / 공격력: {slot.Atk} / 방어력: {slot.Def}");
+            }
+
+            if (slot.Skills == null)
+            {
+                slot.Skills = new SkillSaveData
+                {
+                    Skills = new List<SkillProgressData>(),
+                    AvailablePoints = 0
+                };
+            }
+
+            int skillPointsGained = (levelAfter / 2) - (levelBefore / 2);
+            slot.Skills.AvailablePoints += skillPointsGained;
+            Debug.Log($"[SaveManager] 레벨업! {levelBefore} > {levelAfter}, 스킬 포인트 +{levelsGained}");
+        }
+
+        SaveToFile(CurrentSaveData);
+    }
+
+    public CharacterSaveData GetChararcterData(string slotId)
+    {
+        return FindSlot(slotId);
+    }
+
+    public void SaveCurrentState()
+    {
+        SaveToFile(CurrentSaveData);
+    }
+
+    // 시스템 메세지로 문구를 띄울 메서드 모음
+    private bool IsEmptySlot(InventorySlotSaveData slot)
+    {
+        return slot == null || string.IsNullOrEmpty(slot.ItemId);
+    }
+
+    public TransactionResult AddItem(string slotId, string itemId, int count)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        ItemTableData itemMaster = GameDataManager.Instance.GetData<ItemTableData>(itemId);
+
+        if (itemMaster == null)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        EnsureInventorySize(slot);
+
+        int remaining = count;
+
+        for (int i = 0; i < slot.Inventory.Slots.Count && remaining > 0; i++)
+        {
+            InventorySlotSaveData existing = slot.Inventory.Slots[i];
+
+            if (IsEmptySlot(existing) == false && existing.ItemId == itemId && existing.Count < itemMaster.MaxStack)
+            {
+                int availableSpace = itemMaster.MaxStack - existing.Count;
+                int addAmount = Mathf.Min(availableSpace, remaining);
+
+                existing.Count += addAmount;
+                remaining -= addAmount;
+            }
+        }
+
+        for (int i = 0; i < slot.Inventory.Slots.Count && remaining > 0; i++)
+        {
+            if (IsEmptySlot(slot.Inventory.Slots[i]))
+            {
+                int addAmount = Mathf.Min(itemMaster.MaxStack, remaining);
+
+                slot.Inventory.Slots[i] = new InventorySlotSaveData
+                {
+                    ItemId = itemId,
+                    Count = addAmount
+                };
+
+                remaining -= addAmount;
+            }
+        }
+
+        if (remaining > 0)
+        {
+            return TransactionResult.InventoryFull;
+        }
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult BuyItem(string slotId, string itemId)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        ItemTableData itemMaster = GameDataManager.Instance.GetData<ItemTableData>(itemId);
+
+        if (itemMaster == null)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        if (slot.Gold < itemMaster.Price)
+        {
+            return TransactionResult.NotEnoughGold;
+        }
+
+        EnsureInventorySize(slot);
+
+        InventorySlotSaveData existingSlot = FindAvailableInventorySlot(slot, itemId, itemMaster.MaxStack);
+
+        if (existingSlot != null)
+        {
+            existingSlot.Count += 1;
+        }
+        else
+        {
+            int emptyIndex = FindEmptySlotIndex(slot.Inventory.Slots);
+
+            if (emptyIndex == -1)
+            {
+                return TransactionResult.InventoryFull;
+            }
+
+            slot.Inventory.Slots[emptyIndex] = new InventorySlotSaveData
+            {
+                ItemId = itemId,
+                Count = 1
+            };
+        }
+
+        slot.Gold -= itemMaster.Price;
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult SellItem(string slotId, int slotIndex, int count)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null || slot.Inventory == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        if (slotIndex < 0 || slotIndex >= slot.Inventory.Slots.Count)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        InventorySlotSaveData targetSlot = slot.Inventory.Slots[slotIndex];
+
+        if (IsEmptySlot(targetSlot))
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        ItemTableData itemMaster = GameDataManager.Instance.GetData<ItemTableData>(targetSlot.ItemId);
+
+        if (itemMaster == null)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        if (targetSlot.Count < count)
+        {
+            return TransactionResult.NotEnoughItems;
+        }
+
+        targetSlot.Count -= count;
+
+        if (targetSlot.Count <= 0)
+        {
+            slot.Inventory.Slots[slotIndex] = new InventorySlotSaveData { ItemId = "", Count = 0 };
+        }
+
+        int sellPrice = Mathf.FloorToInt(itemMaster.Price * SellPriceRatio) * count;
+        slot.Gold += sellPrice;
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult RemoveItem(string slotId, string itemId, int count)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null || slot.Inventory == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        int remaining = count;
+
+        for (int i = 0; i < slot.Inventory.Slots.Count && remaining > 0; i++)
+        {
+            InventorySlotSaveData existing = slot.Inventory.Slots[i];
+
+            if (IsEmptySlot(existing) == false && existing.ItemId == itemId)
+            {
+                int removeAmount = Mathf.Min(existing.Count, remaining);
+                existing.Count -= removeAmount;
+                remaining -= removeAmount;
+
+                if (existing.Count <= 0)
+                {
+                    slot.Inventory.Slots[i] = new InventorySlotSaveData { ItemId = "", Count = 0 };
+                }
+            }
+        }
+
+        if (remaining > 0)
+        {
+            return TransactionResult.NotEnoughItems;
+        }
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult RemoveItemAtSlot(string slotId, int slotIndex)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null || slot.Inventory == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        if (slotIndex < 0 || slotIndex >= slot.Inventory.Slots.Count)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        if (slot.Inventory.Slots[slotIndex] == null)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        slot.Inventory.Slots[slotIndex] = null;
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult SwapInventorySlot(string slotId, string oldItemId, string newItemId)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null || slot.Inventory == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        int index = slot.Inventory.Slots.FindIndex(s => s.ItemId == oldItemId);
+
+        if (index == -1)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        if (string.IsNullOrEmpty(newItemId) == false)
+        {
+            slot.Inventory.Slots[index] = new InventorySlotSaveData
+            {
+                ItemId = newItemId,
+                Count = 1
+            };
+        }
+        else
+        {
+            slot.Inventory.Slots.RemoveAt(index);
+        }
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult MoveOrMergeInventorySlot(string slotId, int fromIndex, int toIndex)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null || slot.Inventory == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        List<InventorySlotSaveData> slots = slot.Inventory.Slots;
+
+        if (fromIndex < 0 || fromIndex >= MaxInventorySlots || toIndex < 0 || toIndex >= MaxInventorySlots)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        InventorySlotSaveData fromSlot = slots[fromIndex];
+
+        if (IsEmptySlot(fromSlot))
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        InventorySlotSaveData toSlot = slots[toIndex];
+
+        if (IsEmptySlot(toSlot))
+        {
+            slots[toIndex] = fromSlot;
+            slots[fromIndex] = new InventorySlotSaveData { ItemId = "", Count = 0 };
+        }
+        else
+        {
+            ItemTableData itemMaster = GameDataManager.Instance.GetData<ItemTableData>(fromSlot.ItemId);
+
+            if (fromSlot.ItemId == toSlot.ItemId && itemMaster != null)
+            {
+                int availableSpace = itemMaster.MaxStack - toSlot.Count;
+                int moveAmount = Mathf.Min(availableSpace, fromSlot.Count);
+
+                toSlot.Count += moveAmount;
+                fromSlot.Count -= moveAmount;
+
+                if (fromSlot.Count <= 0)
+                {
+                    slots[fromIndex] = new InventorySlotSaveData { ItemId = "", Count = 0 };
+                }
+            }
+            else
+            {
+                slots[fromIndex] = toSlot;
+                slots[toIndex] = fromSlot;
+            }
+        }
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public TransactionResult SwapInventorySlot(string slotId, int slotIndex, string newItemId)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null || slot.Inventory == null)
+        {
+            return TransactionResult.SlotNotFound;
+        }
+
+        if (slotIndex < 0 || slotIndex >= slot.Inventory.Slots.Count)
+        {
+            return TransactionResult.ItemNotFound;
+        }
+
+        if (string.IsNullOrEmpty(newItemId) == false)
+        {
+            slot.Inventory.Slots[slotIndex] = new InventorySlotSaveData
+            {
+                ItemId = newItemId,
+                Count = 1
+            };
+        }
+        else
+        {
+            slot.Inventory.Slots[slotIndex] = new InventorySlotSaveData { ItemId = "", Count = 0 };
+        }
+
+        SaveToFile(CurrentSaveData);
+        return TransactionResult.Success;
+    }
+
+    public void AddGold(string slotId, int amount)
+    {
+        CharacterSaveData slot = FindSlot(slotId);
+
+        if (slot == null) return;
+
+        slot.Gold += amount;
+        SaveToFile(CurrentSaveData);
+    }
+
+    public static string GetTransactionMessage(TransactionResult result)
+    {
+        switch (result)
+        {
+            case TransactionResult.NotEnoughGold: return "Not enough gold.";
+            case TransactionResult.InventoryFull: return "Inventory is full.";
+            case TransactionResult.NotEnoughItems: return "Not enough items.";
+            case TransactionResult.ItemNotFound: return "Item not found.";
+            case TransactionResult.SlotNotFound: return "Character not found.";
+            case TransactionResult.LevelNotEnough: return "Level is not Enough.";
+            default: return null;
+        }
+    }
+
+    private void EnsureInventorySize(CharacterSaveData slot)
+    {
+        if (slot.Inventory == null)
+        {
+            slot.Inventory = new InventorySaveData { Slots = new List<InventorySlotSaveData>() };
+        }
+
+        while (slot.Inventory.Slots.Count < MaxInventorySlots)
+        {
+            slot.Inventory.Slots.Add(new InventorySlotSaveData { ItemId = "", Count = 0 });
+        }
     }
 }
