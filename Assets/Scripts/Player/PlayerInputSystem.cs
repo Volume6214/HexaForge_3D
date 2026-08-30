@@ -1,10 +1,11 @@
 ﻿using UnityEngine;
 using System;
+using Cysharp.Threading.Tasks;
 
 public class PlayerInputSystem : MonoBehaviour
 {
     [Header("Movement Stop")] // S/s 버튼을 누르면 움직임 멈춤과 동시에 목적지 초기화
-    [SerializeField] private KeyCode _playerStop = KeyCode.S;
+    [SerializeField] private KeyCode _playerStop = KeyCode.LeftShift;
 
     [Header("Skill Key")] // 스킬 버튼에 관한 내용
     [SerializeField] private KeyCode _skillKey1 = KeyCode.Q;
@@ -40,6 +41,26 @@ public class PlayerInputSystem : MonoBehaviour
     [Header("System Key")] // 시스템 버튼
     [SerializeField] private KeyCode _systemKey = KeyCode.Escape;
 
+    [Header("Exp Test Key")] // 경험치 주작 버튼
+    [SerializeField] private KeyCode _expTestKey = KeyCode.Equals;
+
+    [Header("Equipment Key")] // 장비 창 버튼
+    [SerializeField] private KeyCode _equipMentKey = KeyCode.P;
+
+    [Header("Gold Cheat Key")] // 골드 치트 키
+    [SerializeField] private KeyCode _moneyCheatKey = KeyCode.Minus;
+
+    [Header("Suicide Cheat Key")] // 자살 치트 키
+    [SerializeField] private KeyCode _suicideCheatKey = KeyCode.Slash;
+
+    [Header("Evasion Setting")] // 회피스킬은 다른 스킬들과 다르게 마나 소모나 레벨 개념이 없으므로 InputSystem에서 자체 관리
+    [SerializeField] private float _evasionCoolTime = 5f;
+    private float _evasionCoolTimeEnd = 0f;
+
+    [Header("Cheat DunGeon Key")] // 던전치트키
+    [SerializeField] private KeyCode _cheatDungeonClearedKey = KeyCode.Period; // 성공 치트키
+    [SerializeField] private KeyCode _cheatDungeonFaildKey = KeyCode.Comma; // 실패 치트키
+
     private PlayerController _playerController;
 
     public static event Action OnSkill1;
@@ -66,6 +87,18 @@ public class PlayerInputSystem : MonoBehaviour
     public static event Action OnMap;
     public static event Action OnSystem;
 
+    public static event Action OnExpTest;
+
+    public static event Action OnEquipMent;
+
+    public static event Action OnMoneyCheat;
+    public static event Action OnSuicideCheat;
+
+    public static event Action OnCheatDungeonCleared;
+    public static event Action OnCheatDungeonFailed;
+
+    public static event Action<float> OnEvasionCoolTimeStarted;
+
     private void Start()
     {
         _playerController = GetComponent<PlayerController>();
@@ -73,159 +106,178 @@ public class PlayerInputSystem : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(_playerStop))
+
+        if (Input.GetKeyDown(_systemKey))
+        {
+            OnSystem?.Invoke();
+            return;
+        }
+
+        bool isGameMenuOpen = UIManager.Instance != null && UIManager.Instance.IsActiveUI(UIType.GameMenuPopup);
+
+        if (Input.GetKeyDown(_playerStop) && (isGameMenuOpen == false))
         {
             _playerController.MoveStop();
         }
 
-        if (Input.GetKeyDown(_skillKey1))
+        if (Input.GetKeyDown(_skillKey1) && (isGameMenuOpen == false))
         {
-            Debug.Log("Q스킬 발동!");
-            // 애니메이션 및, 공격 메서드 추가
             OnSkill1?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey2))
+        if (Input.GetKeyDown(_skillKey2) && (isGameMenuOpen == false))
         {
-            Debug.Log("W스킬 발동!");
-            // 애니메이션 및, 공격 메서드 추가
             OnSkill2?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey3))
+        if (Input.GetKeyDown(_skillKey3) && (isGameMenuOpen == false))
         {
-            Debug.Log("E스킬 발동!");
-            // 애니메이션 및, 공격 메서드 추가
             OnSkill3?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey4))
+        if (Input.GetKeyDown(_skillKey4) && (isGameMenuOpen == false))
         {
-            Debug.Log("R스킬 발동!");
-            // 애니메이션 및, 공격 메서드 추가
             OnSkill4?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey5))
+        if (Input.GetKeyDown(_skillKey5) && (isGameMenuOpen == false))
         {
             Debug.Log("A스킬 발동!");
             // 애니메이션 및, 공격 메서드 추가
             OnSkill5?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey6))
+        if (Input.GetKeyDown(_skillKey6) && (isGameMenuOpen == false))
         {
             Debug.Log("S스킬 발동!");
             // 애니메이션 및, 공격 메서드 추가
             OnSkill6?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey7))
+        if (Input.GetKeyDown(_skillKey7) && (isGameMenuOpen == false))
         {
             Debug.Log("D스킬 발동!");
             // 애니메이션 및, 공격 메서드 추가
             OnSkill7?.Invoke();
         }
 
-        if (Input.GetKeyDown(_skillKey8))
+        if (Input.GetKeyDown(_skillKey8) && (isGameMenuOpen == false))
         {
             Debug.Log("F스킬 발동!");
             // 애니메이션 및, 공격 메서드 추가
             OnSkill8?.Invoke();
         }
 
-        if (Input.GetKeyDown(_evasionKey))
+        if (Input.GetKeyDown(_evasionKey) && (isGameMenuOpen == false))
         {
-            Debug.Log("회피 실행");
-            // 회피 메서드 추가
-            OnEvasion?.Invoke();
+            Evasion();
         }
 
-        if (Input.GetKeyDown(_skillinfoKey))
+        if (Input.GetKeyDown(_skillinfoKey) && (isGameMenuOpen == false))
         {
             Debug.Log("스킬 정보창 출력");
             OnSkillinfo?.Invoke();
         }
 
-        if (Input.GetKeyDown(_itemKey1))
+        if (Input.GetKeyDown(_itemKey1) && (isGameMenuOpen == false))
         {
             Debug.Log("아이템1 사용");
             // 아이템1 사용 메서드 추가
             OnItem1?.Invoke();
         }
 
-        if (Input.GetKeyDown(_itemKey2))
+        if (Input.GetKeyDown(_itemKey2) && (isGameMenuOpen == false))
         {
             Debug.Log("아이템2 사용");
             // 아이템2 사용 메서드 추가
             OnItem2?.Invoke();
         }
 
-        if (Input.GetKeyDown(_itemKey3))
+        if (Input.GetKeyDown(_itemKey3) && (isGameMenuOpen == false))
         {
             Debug.Log("아이템3 사용");
             // 아이템3 사용 메서드 추가
             OnItem3?.Invoke();
         }
 
-        if (Input.GetKeyDown(_itemKey4))
+        if (Input.GetKeyDown(_itemKey4) && (isGameMenuOpen == false))
         {
             Debug.Log("아이템4 사용");
             // 아이템4 사용 메서드 추가
             OnItem4?.Invoke();
         }
 
-        if (Input.GetKeyDown(_inventoryKey))
+        if (Input.GetKeyDown(_inventoryKey) && (isGameMenuOpen == false))
         {
-            Debug.Log("인벤토리가 열렸습니다.");
-            // 인벤토리 Ui 열고 닫는 내용 추가
             OnInventory?.Invoke();
         }
 
-        if (Input.GetKeyDown(_interactionKey))
+        if (Input.GetKeyDown(_interactionKey) && (isGameMenuOpen == false))
         {
-            Debug.Log("상호작용 실행");
             OnInteract?.Invoke();
         }
 
-        if (Input.GetKeyDown(_systemKey))
+        if (Input.GetKeyDown(_informationKey) && (isGameMenuOpen == false))
         {
-            Debug.Log("시스템창이 열렸습니다.");
-            // 시스템 Ui 열고 닫는 내용 추가
-            OnSystem?.Invoke();
-        }
-
-        if (Input.GetKeyDown(_informationKey))
-        {
-            if (_playerController != null && _playerController.PlayerData != null)
-            {
-                CharacterSaveData data = _playerController.PlayerData;
-
-                Debug.Log($"<color=yellow>[플레이어 상태창]</color>\n" +
-                          $"이름: {data.Name}\n" +
-                          $"직업: {data.Job}\n" +
-                          $"HP: {data.Hp}\n" +
-                          $"MP: {data.Mp}\n" +
-                          $"공격력(ATK): {data.Atk}\n" +
-                          $"방어력(DEF): {data.Def}");
-            }
-            else
-            {
-                Debug.LogWarning("플레이어 데이터를 아직 불러오지 못했습니다.");
-            }
             OnInformation?.Invoke();
         }
 
-        if (Input.GetKeyDown(_mapKey))
+        if (Input.GetKeyDown(_mapKey) && (isGameMenuOpen == false))
         {
             Debug.Log("Map을 열었습니다.");
             // MapUi 출력 => 없을 수 있으므로 지워도 될 듯
             OnMap?.Invoke();
         }
+
+        if (Input.GetKeyDown(_expTestKey) && (isGameMenuOpen == false))
+        {
+            OnExpTest?.Invoke();
+        }
+
+        // 장비창 키
+        if (Input.GetKeyDown(_equipMentKey) && (isGameMenuOpen == false))
+        {
+            OnEquipMent?.Invoke();
+        }
+
+        // 돈 치트 키
+        if (Input.GetKeyDown(_moneyCheatKey) && (isGameMenuOpen == false))
+        {
+            OnMoneyCheat?.Invoke();
+        }
+
+        if (Input.GetKeyDown(_suicideCheatKey) && (isGameMenuOpen == false))
+        {
+            OnSuicideCheat?.Invoke();
+        }
+
+        if (Input.GetKeyDown(_cheatDungeonClearedKey) && (isGameMenuOpen == false))
+        {
+            OnCheatDungeonCleared?.Invoke();
+        }
+
+        if (Input.GetKeyDown(_cheatDungeonFaildKey) && (isGameMenuOpen == false))
+        {
+            OnCheatDungeonFailed?.Invoke();
+        }
     }
 
     private void Evasion()
     {
-        // 추가 구현 예정
+        if (_playerController != null && _playerController.CanEvasion() == false) return;
+
+        if (Time.time < _evasionCoolTimeEnd)
+        {
+            float remainTime = _evasionCoolTimeEnd - Time.time;
+            Debug.Log($"<color=gray>[회피 쿨타임]</color> {remainTime}초 후에 다시 사용할 수 있습니다.");
+            return;
+        }
+
+        Debug.Log("회피 실행");
+
+        _evasionCoolTimeEnd = Time.time + _evasionCoolTime;
+
+        OnEvasion?.Invoke();
+        OnEvasionCoolTimeStarted?.Invoke(_evasionCoolTime);
     }
 }

@@ -10,10 +10,20 @@ public enum UIType : byte
     CharacterSelectUI,
     InGameUI,
     HuntingAreaSelectUI,
-    InformationUI,
+    ShopUI,
+    InformationPopup,
     CharacterCreatePopup,
     ConfirmPopup,
-    GameMenuPopup
+    GameMenuPopup,
+    InventoryPopup,
+    SkillTreePopup,
+    EquipmentPopup,
+    MinimapPopup,
+    DeathPopup,
+    SettingPopup,
+    DungeonClearPopup,
+    DungeonFailPopup,
+    HelpPopup
 }
 
 public enum UIRootType : byte
@@ -45,11 +55,21 @@ public class UIManager : BaseMonoManager<UIManager>
         {UIType.TitleUI, "UI_Title" },
         {UIType.CharacterSelectUI, "UI_CharacterSelect" },
         {UIType.InGameUI, "UI_InGame" },
+        {UIType.ShopUI, "UI_Shop" },
         {UIType.HuntingAreaSelectUI, "UI_HuntingAreaSelect" },
-        {UIType.InformationUI, "UI_Information" },
+        {UIType.InformationPopup, "Popup_Information" },
         {UIType.CharacterCreatePopup, "Popup_CharacterCreate" },
         {UIType.ConfirmPopup, "Popup_Confirm" },
-        {UIType.GameMenuPopup, "Popup_GameMenu" }
+        {UIType.GameMenuPopup, "Popup_GameMenu" },
+        {UIType.MinimapPopup, "Popup_Minimap" },
+        {UIType.InventoryPopup, "Popup_Inventory" },
+        {UIType.SkillTreePopup, "Popup_SkillTree"},
+        {UIType.EquipmentPopup, "Popup_Equipment" },
+        {UIType.DeathPopup, "Popup_Death" },
+        {UIType.SettingPopup, "Popup_Setting" },
+        {UIType.DungeonClearPopup, "Popup_DungeonClear" },
+        {UIType.DungeonFailPopup, "Popup_DungeonFail" },
+        {UIType.HelpPopup, "Popup_Help" }
     };
 
     // UI가 배치될 레이어 관리
@@ -59,10 +79,20 @@ public class UIManager : BaseMonoManager<UIManager>
         {UIType.CharacterSelectUI, UIRootType.Main },
         {UIType.InGameUI, UIRootType.Main },
         {UIType.HuntingAreaSelectUI, UIRootType.Content },
-        {UIType.InformationUI, UIRootType.Popup },
+        {UIType.ShopUI, UIRootType.Content },
+        {UIType.InformationPopup, UIRootType.Popup },
         {UIType.CharacterCreatePopup, UIRootType.Popup },
         {UIType.ConfirmPopup, UIRootType.Popup },
-        {UIType.GameMenuPopup, UIRootType.Popup }
+        {UIType.GameMenuPopup, UIRootType.Popup },
+        {UIType.InventoryPopup, UIRootType.Popup },
+        {UIType.SkillTreePopup, UIRootType.Popup },
+        {UIType.EquipmentPopup, UIRootType.Popup },
+        {UIType.MinimapPopup, UIRootType.Popup },
+        {UIType.DeathPopup, UIRootType.Popup },
+        {UIType.SettingPopup, UIRootType.Popup },
+        {UIType.DungeonClearPopup, UIRootType.Popup },
+        {UIType.DungeonFailPopup, UIRootType.Popup },
+        {UIType.HelpPopup, UIRootType.Popup }
     };
 
     // UI가 중복으로 배치될지 한 레이어에 하나만 배치될지 bool값으로 관리
@@ -80,29 +110,14 @@ public class UIManager : BaseMonoManager<UIManager>
     private readonly Dictionary<UIType, BaseUI> _uiDic = new Dictionary<UIType, BaseUI>();
     private readonly HashSet<UIType> _activeUI = new HashSet<UIType>();
     private readonly Dictionary<UIRootType, UIType> _activeUIByRoot = new Dictionary<UIRootType, UIType>();
+    public Canvas DragLayerCanvas => Canvas_Front;
 
     // UI를 열기 위해선 무조건 이 메서드를 통해서 열려야 함.
-    public async UniTask<T> OpenUIAsync<T>(UIType uiType, bool useFullScreenLoading = false) where T : BaseUI
+    public async UniTask<T> OpenUIAsync<T>(UIType uiType) where T : BaseUI
     {
         UIRootType rootType = GetRootType(uiType);
-        bool needsLoad = _uiDic.ContainsKey(uiType) == false;
 
-        BaseUI ui;
-
-        if (needsLoad)
-        {
-            UniTask visualTask = LoadingOverLay.ShowAsync(useFullScreenLoading);
-            UniTask<BaseUI> loadTask = GetOrCreateUIAsync(uiType);
-
-            await visualTask;
-            ui = await loadTask;
-
-            LoadingOverLay.Hide();
-        }
-        else
-        {
-            ui = await GetOrCreateUIAsync(uiType);
-        }
+        BaseUI ui = await GetOrCreateUIAsync(uiType);
 
         if (ui == null)
         {
@@ -135,6 +150,7 @@ public class UIManager : BaseMonoManager<UIManager>
             return;
         }
 
+        TooltipManager.Instance.Hide();
         ui.gameObject.SetActive(false);
         _activeUI.Remove(uiType);
     }
@@ -186,6 +202,16 @@ public class UIManager : BaseMonoManager<UIManager>
         }
 
         return rootType;
+    }
+
+    public T GetUI<T>(UIType uiType) where T : BaseUI
+    {
+        if (_uiDic.TryGetValue(uiType, out BaseUI ui))
+        {
+            return ui as T;
+        }
+
+        return null;
     }
 
     // 실제 로드/생성 로직 
@@ -266,11 +292,15 @@ public class UIManager : BaseMonoManager<UIManager>
     // 기능
     public bool HasActivePopup()
     {
-        foreach(UIType type in _activeUI)
+        foreach (UIType type in _activeUI)
         {
-            if (GetRootType(type) == UIRootType.Popup) return true;
-        }
+            UIRootType rootType = GetRootType(type);
 
+            if (rootType != UIRootType.Main)
+            {
+                return true;
+            }
+        }
         return false;
     }
 
@@ -280,12 +310,27 @@ public class UIManager : BaseMonoManager<UIManager>
 
         foreach (UIType type in _activeUI)
         {
-            if (GetRootType(type) == UIRootType.Popup) toClose.Add(type);
+            UIRootType rootType = GetRootType(type);
+
+            if (rootType != UIRootType.Main)
+            {
+                toClose.Add(type);
+            }
         }
 
         foreach (UIType type in toClose)
         {
             CloseUI(type);
         }
+    }
+
+    public UniTask ShowLoadingAsync(bool useFullScreen)
+    {
+        return LoadingOverLay.ShowAsync(useFullScreen);
+    }
+
+    public void HideLoading()
+    {
+        LoadingOverLay.Hide();
     }
 }
