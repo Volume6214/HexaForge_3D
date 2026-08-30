@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using Cysharp.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,6 +8,7 @@ public class SkillSlotView : MonoBehaviour
     [SerializeField] private Image Image_Icon;
     [SerializeField] private Image Image_CoolDownOverLay;
     [SerializeField] private TMP_Text Text_KeyLabel;
+    [SerializeField] private TooltipTrigger TooltipTrigger;
 
     private float _coolDownRemaining;
     private float _coolDownDuration;
@@ -36,10 +38,34 @@ public class SkillSlotView : MonoBehaviour
         if (skill == null)
         {
             Image_Icon.gameObject.SetActive(false);
+            TooltipTrigger.SetData(null);
             return;
         }
 
         Image_Icon.gameObject.SetActive(true);
+        SpriteLoaderUtil.LoadAsync(Image_Icon, skill.IconAddress).Forget();
+
+        int skillLevel = SkillUtil.Instance.GetSkillLevel(skill.Id);
+        SkillTableData skillTableData = GameDataManager.Instance.GetData<SkillTableData>(skill.Id);
+
+        int damage = SkillUtil.Instance.GetCalculatedDamage(skillTableData, skillLevel);
+        int manaCost = SkillUtil.Instance.GetCalculatedManaCost(skillTableData, skillLevel);
+        float coolDown = SkillUtil.Instance.GetCalculatedCoolDown(skillTableData, skillLevel);
+
+        string statsText = $"Damage: {damage}\nMana Cost: {manaCost}\nCooldown: {coolDown}s";
+
+        TooltipData tooltipData = new TooltipData(
+            skill.IconAddress,
+            skill.Name,
+            skill.Description,
+            null,
+            null,
+            null,
+            statsText,
+            null
+            );
+
+        TooltipTrigger.SetData(tooltipData);
     }
 
     public void StartCoolDown(float duration)
