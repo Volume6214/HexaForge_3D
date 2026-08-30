@@ -1,12 +1,16 @@
-﻿using UnityEngine;
+﻿using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 public enum PortalType : byte
 {
     None,
-    Dungeon,
+    Village,
+    DungeonStart,
+    DungeonClear,
     Store,
     MainQuest,
-    Smithy
+    Smithy,
+    FakePortal
 }
 
 public class Portal : MonoBehaviour
@@ -17,13 +21,27 @@ public class Portal : MonoBehaviour
 
     [SerializeField] private PortalType _portalType;
     public PortalType PortalType => _portalType;
+
+    [Header("이동할 맵 설정")]
+    [SerializeField] private string _targetMapId;
+    public string TargetMapId => _targetMapId;
+
+    [Header("포탈이 속한 맵 이름")]
+    [SerializeField] private string _parentMapName;
+    public string ParentMapName => _parentMapName;
+
+    public Portal _partnerPortal { get; set; }
+
+
     private void OnEnable()
     {
+        PortalManager.Instance.RegisterPortal(this);
         PlayerInputSystem.OnInteract += Handleinteraction;
     }
 
     private void OnDisable()
     {
+        PortalManager.Instance.UnRegisterPortal(this);
         PlayerInputSystem.OnInteract -= Handleinteraction;
     }
 
@@ -41,11 +59,8 @@ public class Portal : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            if (MapManager.Instance != null)
-            {
-                MapManager.Instance.SetPlayer(other.transform);
-                _isPlayerInCollider = true;
-            }
+            MapManager.Instance.SetPlayer(other.transform);
+            EnterPortal();
         }
     }
 
@@ -55,8 +70,22 @@ public class Portal : MonoBehaviour
         {
             if (MapManager.Instance != null)
             {
-                _isPlayerInCollider = false;
+                ExitPortal();
             }
+        }
+    }
+
+    public void EnterPortal()
+    {
+        _isPlayerInCollider = true;
+        
+    }
+
+    public void ExitPortal()
+    {
+        if (MapManager.Instance != null)
+        {
+            _isPlayerInCollider = false;
         }
     }
 }

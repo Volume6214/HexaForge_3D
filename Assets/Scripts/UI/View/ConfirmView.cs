@@ -15,12 +15,24 @@ public class ConfirmView : BaseOverLayUI
 
         Text_Message.text = viewModel.Message;
 
-        Button_Confirm.onClick.RemoveAllListeners();
+        Button_Confirm.onClick.RemoveListener(OnClickConfirm);
         Button_Confirm.onClick.AddListener(OnClickConfirm);
+    }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+        {
+            OnClickConfirm();
+        }
     }
 
     private void OnClickConfirm()
     {
+        if (_viewModel !=  null && !string.IsNullOrEmpty(_viewModel.ConfirmUISoundName))
+        {
+            SoundManager.Instance.PlayUISound(_viewModel.ConfirmUISoundName);
+        } 
         _viewModel?.RequestConfirm();
         UIManager.Instance.CloseUI(UIType.ConfirmPopup);
     }
