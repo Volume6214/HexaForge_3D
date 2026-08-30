@@ -1,62 +1,89 @@
-﻿using UnityEngine;
+﻿using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 public enum PortalType : byte
 {
     None,
-    Dungeon,
+    Village,
+    DungeonStart,
+    DungeonClear,
     Store,
     MainQuest,
-    Smithy
+    Smithy,
+    FakePortal
 }
 
-public class Portal : MonoBehaviour
+public class Portal : InteractObject
 {
-    private bool _isPlayerInCollider;
-
     public static event System.Action<Portal> OnPortalInteracted;
 
     [SerializeField] private PortalType _portalType;
     public PortalType PortalType => _portalType;
-    private void OnEnable()
+
+    [Header("이동할 맵 설정")]
+    [SerializeField] private string _targetMapId;
+    public string TargetMapId => _targetMapId;
+
+    [Header("포탈이 속한 맵 이름")]
+    [SerializeField] private string _parentMapName;
+    public string ParentMapName => _parentMapName;
+
+    public Portal _partnerPortal { get; set; }
+
+    // 인터페이스 멤버 =======================
+    protected override void OnEnable()
     {
-        PlayerInputSystem.OnInteract += Handleinteraction;
+        PortalManager.Instance.RegisterPortal(this);
+        base.OnEnable();
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
-        PlayerInputSystem.OnInteract -= Handleinteraction;
+        PortalManager.Instance.UnRegisterPortal(this);
+        base.OnDisable();
     }
 
-    private void Handleinteraction()
+    protected override void OnTriggerEnter(Collider other)
     {
-        if (_isPlayerInCollider == false)
+        if (other.CompareTag(_playerTag))
         {
-            return;
+            _isPlayerInCollider = true;
+            MapManager.Instance.SetPlayer(other.transform);
+            EnterPortal();
         }
+    }
 
+    protected override void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag(_playerTag))
+        {
+            _isPlayerInCollider = false;
+            if (MapManager.Instance != null)
+            {
+                ExitPortal();
+            }
+        }
+    }
+
+    protected override bool CanInteract()
+    {
+        return true;
+    }
+
+    protected override void OnInteract()
+    {
         OnPortalInteracted?.Invoke(this);
     }
-
-    private void OnTriggerEnter(Collider other)
+    public void EnterPortal()
     {
-        if (other.CompareTag("Player"))
-        {
-            if (MapManager.Instance != null)
-            {
-                MapManager.Instance.SetPlayer(other.transform);
-                _isPlayerInCollider = true;
-            }
-        }
+        _isPlayerInCollider = true;
+        
     }
-
-    private void OnTriggerExit(Collider other)
+    public void ExitPortal()
     {
-        if (other.CompareTag("Player"))
+        if (MapManager.Instance != null)
         {
-            if (MapManager.Instance != null)
-            {
-                _isPlayerInCollider = false;
-            }
+            _isPlayerInCollider = false;
         }
     }
 }
