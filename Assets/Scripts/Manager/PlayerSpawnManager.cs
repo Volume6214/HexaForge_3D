@@ -1,22 +1,31 @@
 ﻿using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.AI;
 
 public class PlayerSpawnManager : BaseMonoManager<PlayerSpawnManager>
 {
     [SerializeField] private Transform SpawnPoint;
 
     private GameObject _currentPlayer;
-
+    private bool _isSpawnPlayer = false;
     public async UniTask<GameObject> SpawnPlayerAsync(PlayerData data, string prefabAddress)
     {
         DeSpawnPlayer();
+
+        if (_isSpawnPlayer)
+        {
+            Debug.LogWarning("[PlayerSpawnManager] 이미 플레이어가 생성 중이거나 존재합니다.");
+            return _currentPlayer;
+        }
+        _isSpawnPlayer = true;
 
         GameObject prefab = await Addressables.LoadAssetAsync<GameObject>(prefabAddress).ToUniTask();
 
         if (prefab == null)
         {
             Debug.LogError($"[PlayerSpawnManager] {prefabAddress} 주소에 프리팹이 없습니다.");
+            _isSpawnPlayer = false;
             return null;
         }
 
@@ -26,6 +35,8 @@ public class PlayerSpawnManager : BaseMonoManager<PlayerSpawnManager>
         InitializePlayer(instance, data);
 
         _currentPlayer = instance;
+
+        _isSpawnPlayer = false;
 
         return instance;
     }
@@ -49,19 +60,52 @@ public class PlayerSpawnManager : BaseMonoManager<PlayerSpawnManager>
             return;
         }
 
-        CharacterSaveData saveData = new CharacterSaveData
+        CharacterSaveData saveData = SaveManager.Instance.GetChararcterData(data.Id);
+
+        if (saveData == null)
         {
-            SlotId = data.Id,
-            IsEmpty = false,
-            Name = data.Name,
-            Job = data.Job,
-            Hp = data.Hp,
-            Mp = data.Mp,
-            Atk = data.Atk,
-            Def = data.Def
-        };
+            Debug.LogError($"[PlayerSpawnManager] {data.Id}에 대한 세이브 데이터를 찾을 수 없습니다.");
+            return;
+        }
 
         controller.InitializePlayerData(saveData);
-        Debug.Log($"[PlayerSpawnManager] 플레이어 생성 및 초기화: {data.Name} ({data.Job}) HP:{data.Hp} MP:{data.Mp} ATK:{data.Atk} DEF:{data.Def}");
+
+        Debug.Log($"[PlayerSpawnManager] 플레이어 생성 및 초기화: {saveData.Name} ({saveData.Job})");
+    }
+
+    // 죽고 나면 다시 스폰된 위치로 이동할 수 있는 메서드 추가
+    public void MoveToSpawnPoint(GameObject player)
+    {
+        if (player == null) return;
+
+        Vector3 targetPosition = SpawnPoint != null ? SpawnPoint.position : Vector3.zero;
+
+        NavMeshAgent agent = player.GetComponent<NavMeshAgent>();
+
+        if (agent != null && agent.isActiveAndEnabled)
+        {
+            agent.Warp(targetPosition);
+        }
+        
+        else
+        {
+            player.transform.position = targetPosition;
+        }
+    }
+
+    //현재 스폰된 플레이어의 PlayerBattle를 조회하는 메서드
+    public PlayerBattle GetPlayerBattle()
+    {
+        if (_currentPlayer == null) return null;
+
+        return _currentPlayer.GetComponentInChildren<PlayerBattle>();
+    }
+
+    //현재 스폰된 플레이어의 PlayerLevel을 조회하는 메서드
+    public PlayerLevel GetPlayerLevel()
+    {
+        if (_currentPlayer == null) return null;
+
+        return _currentPlayer.GetComponentInChildren<PlayerLevel>();
     }
 }

@@ -1,37 +1,51 @@
 [
   {
-    "ID": "area_a",
-    "Name": "Plain A",
-    "Description": "This is Wide Plain. So Easy World",
+    "ID": "area_npcescort",
+    "Name": "NPCEscort",
+    "Description": "Requires Lv. 1\n\nInteract with the Elder and safely escort them to the destination. The NPC will stop moving if they are too far away from you or if monsters get too close.",
     "ImageAddress": "",
-    "MapName": "A"
+    "MapName": "NPCEscort",
+	"MapType": "Dungeon",
+	"PrefabPath": "Map_NPCEscort",
+	"RequiredLevel": 0
   },
   {
-    "ID": "area_b",
-    "Name": "Forest B",
-    "Description": "This is Forest. Easy World",
+    "ID": "area_roommaze",
+    "Name": "Maze",
+    "Description": "Requires Lv. 10\n\nDefeat every monster lurking within the maze to clear the dungeon.",
     "ImageAddress": "",
-    "MapName": "B"
+    "MapName": "Maze",
+	"MapType": "Dungeon",
+	"PrefabPath": "Map_RoomMaze",
+	"RequiredLevel": 10
   },
   {
-    "ID": "area_c",
-    "Name": "Mountain C",
-    "Description": "This is Mountain. Normal World",
+    "ID": "area_defence",
+    "Name": "Defence",
+    "Description": "Requires Lv. 20\n\nInteract with the Nun at the center of the map. Protect her from the endless waves of monsters.",
     "ImageAddress": "",
-    "MapName": "C"
+    "MapName": "Defence",
+	"MapType": "Dungeon",
+	"PrefabPath": "Map_Defence",
+	"RequiredLevel": 20
   },
   {
-    "ID": "area_d",
-    "Name": "Vally D",
-    "Description": "This is Deep Vally. Hard World",
+    "ID": "area_bossraid",
+    "Name": "BossRaid",
+    "Description": "Requires Lv. 40\n\nInteract with the NPC to challenge the boss. Defeat the boss, who occasionally unleashes powerful special attacks, and protect the village.",
     "ImageAddress": "",
-    "MapName": "D"
+    "MapName": "BossRaid",
+	"MapType": "Dungeon",
+	"PrefabPath": "Map_BossRaid",
+	"RequiredLevel": 40
   },
   {
-    "ID": "area_e",
-    "Name": "Laboratory E",
-    "Description": "This is Laboratory. Very Hard World",
+    "ID": "area_village",
+    "Name": "Village",
+    "Description": "A peaceful village where adventurers gather. Visit the Blacksmith to enhance your equipment, buy supplies from the Shop, and prepare for your next adventure.",
     "ImageAddress": "",
-    "MapName": "E"
+    "MapName": "Village",
+	"MapType": "Dungeon",
+	"PrefabPath": "Map_Village"
   }
 ]
